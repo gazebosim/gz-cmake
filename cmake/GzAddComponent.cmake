@@ -20,9 +20,9 @@
 #                   [INDEPENDENT_FROM_PROJECT_LIB]
 #                   [PRIVATELY_DEPENDS_ON_PROJECT_LIB]
 #                   [INTERFACE_DEPENDS_ON_PROJECT_LIB]
-#                   [CXX_STANDARD <11|14|17>]
-#                   [PRIVATE_CXX_STANDARD <11|14|17>]
-#                   [INTERFACE_CXX_STANDARD <11|14|17>])
+#                   [CXX_STANDARD <11|14|17|20|23>]
+#                   [PRIVATE_CXX_STANDARD <11|14|17|20|23>]
+#                   [INTERFACE_CXX_STANDARD <11|14|17|20|23>])
 #
 # This function will produce a "component" library for your project. This is the
 # recommended way to produce plugins or library modules.
@@ -79,10 +79,6 @@ function(gz_add_component component_name)
   #------------------------------------
   # Parse the arguments
   cmake_parse_arguments(gz_add_component "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
-
-  if(POLICY CMP0079)
-    cmake_policy(SET CMP0079 NEW)
-  endif()
 
   if(gz_add_component_SOURCES)
     set(sources ${gz_add_component_SOURCES})
