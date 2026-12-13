@@ -4,7 +4,7 @@ find_package(gz-cmake REQUIRED)
 gz_configure_project(
   REPLACE_INCLUDE_PATH gz/comp_deps
 )
-gz_find_package(Threads REQUIRED_BY child)
+gz_find_package(Threads REQUIRED_BY child PKGCONFIG_IGNORE)
 gz_configure_build(QUIT_IF_BUILD_ERRORS
   COMPONENTS child parent)
 gz_create_packages()
