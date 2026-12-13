@@ -195,6 +195,11 @@ function(gz_add_component component_name)
 
   endif()
 
+  # gz_find_package(~ REQUIRED_BY ${component_name}) may have already filled
+  # this variable with a "\n"-delimited string that can contain semicolons
+  # (e.g. COMPONENTS a;b), so keep it out of the list of strings built below.
+  set(external_cmake_dependencies "${${component_name}_CMAKE_DEPENDENCIES}")
+
   # initialize for use as empty list of strings
   set(${component_name}_CMAKE_DEPENDENCIES)
 
@@ -242,6 +247,8 @@ function(gz_add_component component_name)
   endif()
   # set component_cmake_dependencies by joining the list of strings
   list(JOIN ${component_name}_CMAKE_DEPENDENCIES "" component_cmake_dependencies)
+  set(component_cmake_dependencies
+    "${external_cmake_dependencies}\n${component_cmake_dependencies}")
   # This next set is redundant, but it serves as a reminder that this input
   # variable is used in config files
   set(component_name ${component_name})
