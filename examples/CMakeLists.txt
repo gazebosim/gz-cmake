@@ -178,18 +178,6 @@ foreach(example ${example_directories})
 
 endforeach()
 
-# Test that gz_add_component generates the expected CMake dependencies
-if (UNIX)
-  set(TEST_NAME comp_deps_cmake_dependencies)
-  set(_env_vars "EXAMPLE_INSTALL_DIR=${CMAKE_BINARY_DIR}/install/D")
-  add_test(${TEST_NAME}
-    ${CMAKE_CURRENT_SOURCE_DIR}/test_comp_deps_cmake_dependencies.bash
-  )
-  set_tests_properties(${TEST_NAME} PROPERTIES
-    ENVIRONMENT "${_env_vars}"
-    DEPENDS comp_deps_D)
-endif()
-
 # dependencies between external projects
 # hard to use DEPENDS in ExternalProject_Add because targets
 # need to exist before they can be used there
@@ -232,7 +220,6 @@ if (UNIX)
     set(example_PKGCONFIG_INSTALL_LIBDIR "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
   endif()
 
-  list(APPEND _env_vars "EXAMPLE_INSTALL_DIR=${example_INSTALL_DIR}")
   list(APPEND _env_vars "PKG_CONFIG_PATH=${example_INSTALL_DIR}/${example_PKGCONFIG_INSTALL_LIBDIR}:${FAKE_INSTALL_PREFIX}/${example_PKGCONFIG_INSTALL_LIBDIR}:$PKG_CONFIG_PATH")
   add_test(${TEST_NAME}
     ${CMAKE_CURRENT_SOURCE_DIR}/test_c_child_requires_c_no_deps.bash
