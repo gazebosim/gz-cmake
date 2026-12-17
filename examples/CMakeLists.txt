@@ -41,6 +41,7 @@ if (NOT CMAKE_GENERATOR MATCHES "Visual Studio")
     comp_depsA
     comp_depsB
     comp_depsC
+    comp_opt_dep
   )
 endif()
 
@@ -75,6 +76,8 @@ foreach(example ${example_directories})
     set(example_tarball_name gz-comp_depsb-0.1.0.tar.bz2)
   elseif (${example} STREQUAL "comp_depsC")
     set(example_tarball_name gz-comp_depsc-0.1.0.tar.bz2)
+  elseif (${example} STREQUAL "comp_opt_dep")
+    set(example_tarball_name gz-comp_opt_dep-0.1.0.tar.bz2)
   elseif (${example} STREQUAL "config_ifp")
     set(example_tarball_name  gz-find_config-0.1.0.tar.bz2)
   elseif (${example} STREQUAL "version_from_package_xml")
@@ -177,6 +180,32 @@ foreach(example ${example_directories})
   endforeach()
 
 endforeach()
+
+# Configure examples/comp_opt_dep_consumer against the Release install of
+# comp_opt_dep and check the messages printed for its optional components.
+if (TARGET comp_opt_dep_R)
+  # A component that is not installed must not produce a CMake warning.
+  add_test(NAME comp_opt_dep_missing_component_no_warning
+    COMMAND ${CMAKE_COMMAND}
+      -S ${CMAKE_CURRENT_SOURCE_DIR}/comp_opt_dep_consumer
+      -B ${CMAKE_CURRENT_BINARY_DIR}/comp_opt_dep_consumer_missing_component
+      -DCMAKE_PREFIX_PATH=${FAKE_INSTALL_PREFIX}
+      -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/install/R
+      -DOPTIONAL_COMPONENTS=nonexistent)
+  set_tests_properties(comp_opt_dep_missing_component_no_warning PROPERTIES
+    FAIL_REGULAR_EXPRESSION "CMake Warning")
+  # A dependency of an installed component that cannot be found must be
+  # reported, even though the component is only optional.
+  add_test(NAME comp_opt_dep_missing_dependency_reported
+    COMMAND ${CMAKE_COMMAND}
+      -S ${CMAKE_CURRENT_SOURCE_DIR}/comp_opt_dep_consumer
+      -B ${CMAKE_CURRENT_BINARY_DIR}/comp_opt_dep_consumer_missing_dependency
+      -DCMAKE_PREFIX_PATH=${FAKE_INSTALL_PREFIX}
+      -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/install/R
+      -DOPTIONAL_COMPONENTS=a)
+  set_tests_properties(comp_opt_dep_missing_dependency_reported PROPERTIES
+    PASS_REGULAR_EXPRESSION "FakeDep")
+endif()
 
 # dependencies between external projects
 # hard to use DEPENDS in ExternalProject_Add because targets
