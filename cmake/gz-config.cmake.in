@@ -170,19 +170,29 @@ foreach(component ${@PKG_NAME@_FIND_COMPONENTS})
 
     # If this is an optional component, use find_package(~) instead of
     # find_dependency(~) so we can ensure that the use of REQUIRED does not get
-    # forwarded to it. Specify QUIET to avoid cmake warnings from find_package
-    # but print our own messages instead:
-    # - warn if a component was found but rejected
-    # - print status message if component was not found
+    # forwarded to it. Always specify QUIET so that a component that is not
+    # installed does not produce a CMake warning, and print our own messages
+    # instead, unless the caller asked for QUIET:
+    # - WARNING if a config file was found but could not be used, either
+    #   because the config file rejected itself (it set _NOT_FOUND_MESSAGE)
+    #   or because its version is not exactly ours
+    # - STATUS if no config file was found
+    # _NOT_FOUND_MESSAGE is unset first because find_package(~) only sets it
+    # when a config file is loaded, so it may hold a value from the caller.
+    unset(@PKG_NAME@-${component}_NOT_FOUND_MESSAGE)
     find_package(@PKG_NAME@-${component} @PROJECT_VERSION_FULL_NO_SUFFIX@ EXACT QUIET)
     if(NOT @PKG_NAME@-${component}_FOUND AND NOT @PKG_NAME@_FIND_QUIETLY)
-      if(@PKG_NAME@-${component}_CONSIDERED_CONFIGS)
+      if(@PKG_NAME@-${component}_NOT_FOUND_MESSAGE)
         message(WARNING
-          "Optional component [${component}] of @PKG_NAME@ is installed but was "
-          "rejected: ${@PKG_NAME@-${component}_CONSIDERED_CONFIGS} "
-          "(version ${@PKG_NAME@-${component}_CONSIDERED_VERSIONS}, "
-          "@PROJECT_VERSION_FULL_NO_SUFFIX@ required). "
+          "Optional component [${component}] of @PKG_NAME@ was found in "
+          "${@PKG_NAME@-${component}_CONSIDERED_CONFIGS} but cannot be used: "
           "${@PKG_NAME@-${component}_NOT_FOUND_MESSAGE}")
+      elseif(@PKG_NAME@-${component}_CONSIDERED_CONFIGS)
+        message(WARNING
+          "Optional component [${component}] of @PKG_NAME@ was found but not "
+          "accepted: ${@PKG_NAME@-${component}_CONSIDERED_CONFIGS} "
+          "(version ${@PKG_NAME@-${component}_CONSIDERED_VERSIONS}; exactly "
+          "@PROJECT_VERSION_FULL_NO_SUFFIX@ is required)")
       else()
         message(STATUS "Optional component [${component}] of @PKG_NAME@ not found")
       endif()

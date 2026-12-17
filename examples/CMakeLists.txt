@@ -41,6 +41,7 @@ if (NOT CMAKE_GENERATOR MATCHES "Visual Studio")
     comp_depsA
     comp_depsB
     comp_depsC
+    comp_opt_dep
   )
 endif()
 
@@ -75,6 +76,8 @@ foreach(example ${example_directories})
     set(example_tarball_name gz-comp_depsb-0.1.0.tar.bz2)
   elseif (${example} STREQUAL "comp_depsC")
     set(example_tarball_name gz-comp_depsc-0.1.0.tar.bz2)
+  elseif (${example} STREQUAL "comp_opt_dep")
+    set(example_tarball_name gz-comp_opt_dep-0.1.0.tar.bz2)
   elseif (${example} STREQUAL "config_ifp")
     set(example_tarball_name  gz-find_config-0.1.0.tar.bz2)
   elseif (${example} STREQUAL "version_from_package_xml")
@@ -177,6 +180,32 @@ foreach(example ${example_directories})
   endforeach()
 
 endforeach()
+
+# Configure examples/comp_opt_dep_consumer against the Release install of
+# comp_opt_dep and check the messages printed for its optional components.
+# check_output.cmake writes test_results/<test>.xml, like the other tests here.
+function(add_comp_opt_dep_test name components check regex)
+  set(TEST_NAME comp_opt_dep_${name})
+  add_test(NAME ${TEST_NAME}
+    COMMAND ${CMAKE_COMMAND}
+      -DTEST_NAME=${TEST_NAME}
+      -DRESULTS_DIR=${CMAKE_BINARY_DIR}/test_results
+      -DBINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}/${TEST_NAME}
+      -DPREFIX_PATH=${FAKE_INSTALL_PREFIX}
+      -DINSTALL_PREFIX=${CMAKE_BINARY_DIR}/install/R
+      -DOPTIONAL_COMPONENTS=${components}
+      "-D${check}=${regex}"
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/comp_opt_dep_consumer/check_output.cmake)
+endfunction()
+if (TARGET comp_opt_dep_R)
+  # A component that is not installed must not produce a CMake warning.
+  add_comp_opt_dep_test(missing_component_no_warning nonexistent
+    REJECT_REGEX "CMake Warning")
+  # A dependency of an installed component that cannot be found must be
+  # reported, even though the component is only optional.
+  add_comp_opt_dep_test(missing_dependency_reported a
+    EXPECT_REGEX "FakeDep")
+endif()
 
 # dependencies between external projects
 # hard to use DEPENDS in ExternalProject_Add because targets
