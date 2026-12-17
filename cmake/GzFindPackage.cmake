@@ -152,13 +152,6 @@
 #                             out, whether or not it is provided.
 #
 macro(gz_find_package PACKAGE_NAME_)
-  # Control CMP0219 policy (Macro invocations preserve backslashes in arguments)
-  # Needed for: gz_string_append
-  # See https://github.com/gazebosim/gz-cmake/issues/570
-  if(POLICY CMP0219)
-    cmake_policy(PUSH)
-    cmake_policy(SET CMP0219 OLD)
-  endif()
   set(PACKAGE_NAME ${PACKAGE_NAME_})  # Allow for variable rebinds
 
   # Define the expected arguments
@@ -282,50 +275,37 @@ macro(gz_find_package PACKAGE_NAME_)
       AND (gz_find_package_REQUIRED OR gz_find_package_REQUIRED_BY)
       AND NOT gz_find_package_BUILD_ONLY)
 
-    # Set up the arguments we want to pass to the find_dependency invokation for
-    # our Gazebo project. We always need to pass the name of the dependency.
-    #
-    # NOTE: We escape the dollar signs because we want those variable
-    #       evaluations to be a part of the string that we produce. It is going
-    #       to be put into a *-config.cmake file. Those variables determine
-    #       whether the find_package(~) call will be REQUIRED and/or QUIET.
-    #
-    # TODO: When we migrate to cmake-3.9+, this can be removed because calling
-    #       find_dependency(~) will automatically forward these properties.
+    # Build the find_package call for the installed config as plain text.
     set(${PACKAGE_NAME}_dependency_args "${PACKAGE_NAME}")
 
     # If a version is provided here, we should pass that as well.
     if(gz_find_package_VERSION)
-      gz_string_append(${PACKAGE_NAME}_dependency_args ${gz_find_package_VERSION})
+      string(APPEND ${PACKAGE_NAME}_dependency_args " ${gz_find_package_VERSION}")
     endif()
 
     # If we have specified the exact version, we should provide that as well.
     if(gz_find_package_EXACT)
-      gz_string_append(${PACKAGE_NAME}_dependency_args EXACT)
+      string(APPEND ${PACKAGE_NAME}_dependency_args " EXACT")
     endif()
 
     # If we have specified to use CONFIG mode, we should provide that as well.
     if(gz_find_package_CONFIG)
-      gz_string_append(${PACKAGE_NAME}_dependency_args CONFIG)
+      string(APPEND ${PACKAGE_NAME}_dependency_args " CONFIG")
     endif()
 
-    # NOTE (MXG): 7 seems to be the number of escapes required to get
-    # "${gz_package_required}" and "${gz_package_quiet}" to show up correctly
-    # as strings in the final config-file outputs. It is unclear to me why the
-    # escapes get collapsed exactly three times, so it is possible that any
-    # changes to this script could cause a different number of escapes to be
-    # necessary. Please use caution when modifying this script.
-    gz_string_append(${PACKAGE_NAME}_dependency_args "\\\\\\\${gz_package_quiet} \\\\\\\${gz_package_required}")
+    # Leave these flags for the consuming project to evaluate.
+    string(APPEND ${PACKAGE_NAME}_dependency_args
+      [[ ${gz_package_quiet} ${gz_package_required}]])
 
     # If we have specified components of the dependency, mention those.
     if(gz_find_package_COMPONENTS)
-      gz_string_append(${PACKAGE_NAME}_dependency_args "COMPONENTS ${gz_find_package_COMPONENTS}")
+      string(APPEND ${PACKAGE_NAME}_dependency_args " COMPONENTS ${gz_find_package_COMPONENTS}")
     endif()
 
     # If there are any additional arguments for the find_package(~) command,
     # forward them along.
     if(gz_find_package_EXTRA_ARGS)
-      gz_string_append(${PACKAGE_NAME}_dependency_args "${gz_find_package_EXTRA_ARGS}")
+      string(APPEND ${PACKAGE_NAME}_dependency_args " ${gz_find_package_EXTRA_ARGS}")
     endif()
 
     # TODO: When we migrate to cmake-3.9+ bring back find_dependency(~) because
@@ -337,7 +317,7 @@ macro(gz_find_package PACKAGE_NAME_)
 
     if(gz_find_package_REQUIRED)
       # If this is REQUIRED, add it to PROJECT_CMAKE_DEPENDENCIES
-      gz_string_append(PROJECT_CMAKE_DEPENDENCIES "${${PACKAGE_NAME}_find_dependency}" DELIM "\n")
+      string(APPEND PROJECT_CMAKE_DEPENDENCIES "${${PACKAGE_NAME}_find_dependency}\n")
     endif()
 
     if(gz_find_package_REQUIRED_BY)
@@ -352,7 +332,7 @@ macro(gz_find_package PACKAGE_NAME_)
       # componenets
       foreach(component ${gz_find_package_REQUIRED_BY})
         if(NOT ${component}_${PACKAGE_NAME}_PRIVATE)
-          gz_string_append(${component}_CMAKE_DEPENDENCIES "${${PACKAGE_NAME}_find_dependency}" DELIM "\n")
+          string(APPEND ${component}_CMAKE_DEPENDENCIES "${${PACKAGE_NAME}_find_dependency}\n")
         endif()
       endforeach()
 
@@ -471,9 +451,5 @@ macro(gz_find_package PACKAGE_NAME_)
 
     endif()
 
-  endif()
-
-  if(POLICY CMP0219)
-    cmake_policy(POP)
   endif()
 endmacro()
