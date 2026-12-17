@@ -5,6 +5,7 @@ gz_add_component(child INTERFACE
 
 target_link_libraries(${child}
   INTERFACE
+    Threads::Threads
     ${PROJECT_LIBRARY_TARGET_NAME}-parent)
 
 install(
