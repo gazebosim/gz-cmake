@@ -102,8 +102,6 @@ file(RELATIVE_PATH
 # string constant, initialize the variable to the first path component.
 set(GZ_PC_LIBDIR "\${prefix}")
 cmake_path(APPEND GZ_PC_LIBDIR "${CMAKE_INSTALL_LIBDIR}")
-set(GZ_PC_INCLUDEDIR "\${prefix}")
-cmake_path(APPEND GZ_PC_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}" "${GZ_INCLUDE_INSTALL_DIR_POSTFIX}")
 
 configure_file(${gz_pkgconfig_input} ${gz_pkgconfig_output} @ONLY)
 
